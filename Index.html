@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Alexis's Interactive Calendar</title>
+    <style>
+        :root { --primary: #007bff; --bg: #f8f9fa; --text: #333; }
+        body { 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            display: flex; justify-content: center; align-items: center; 
+            min-height: 100vh; margin: 0; background: var(--bg);
+            -webkit-user-select: none; /* Better for Apps */
+        }
+        
+        .calendar-card { background: white; width: 90%; max-width: 400px; padding: 25px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); }
+        .nav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .nav-header h2 { margin: 0; font-size: 1.5rem; color: var(--text); }
+        
+        .btn { background: #eee; border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; }
+        .day-name { font-weight: 700; color: #aaa; font-size: 0.75rem; text-transform: uppercase; padding-bottom: 10px; }
+        
+        .day { aspect-ratio: 1/1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; cursor: pointer; font-size: 0.95rem; border: 1px solid #f0f0f0; transition: 0.2s; position: relative; }
+        .day:hover:not(.empty) { border-color: var(--primary); }
+        .today { background: var(--primary) !important; color: white !important; font-weight: bold; }
+        .has-note::after { content: ''; position: absolute; bottom: 4px; width: 4px; height: 4px; background: #ff4757; border-radius: 50%; }
+        .empty { border: none; cursor: default; }
+
+        /* Modal Styles */
+        #noteModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: white; padding: 20px; border-radius: 15px; width: 80%; max-width: 300px; text-align: center; }
+        textarea { width: 100%; height: 80px; margin: 15px 0; border-radius: 8px; border: 1px solid #ddd; padding: 10px; font-family: inherit; box-sizing: border-box; }
+        .save-btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; width: 100%; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="calendar-card">
+    <div class="nav-header">
+        <button class="btn" onclick="changeMonth(-1)">&#10094;</button>
+        <h2 id="displayMonth">Month Year</h2>
+        <button class="btn" onclick="changeMonth(1)">&#10095;</button>
+    </div>
+    
+    <div id="calendarGrid" class="grid"></div>
+</div>
+
+<div id="noteModal">
+    <div class="modal-content">
+        <h3 id="modalDateTitle">Add Note</h3>
+        <textarea id="noteInput" placeholder="Enter your plan..."></textarea>
+        <button class="save-btn" onclick="saveNote()">Save & Close</button>
+    </div>
+</div>
+
+<script>
+    let currentDate = new Date();
+    let selectedDateKey = "";
+
+    function renderCalendar() {
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '<div class="day-name">Sun</div><div class="day-name">Mon</div><div class="day-name">Tue</div><div class="day-name">Wed</div><div class="day-name">Thu</div><div class="day-name">Fri</div><div class="day-name">Sat</div>';
+
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+        document.getElementById('displayMonth').innerText = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(currentDate);
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const lastDay = new Date(year, month + 1, 0).getDate();
+        const today = new Date();
+
+        for (let x = 0; x < firstDay; x++) {
+            grid.innerHTML += `<div class="day empty"></div>`;
+        }
+
+        for (let i = 1; i <= lastDay; i++) {
+            const dateKey = `${year}-${month}-${i}`;
+            const isToday = (i === today.getDate() && month === today.getMonth() && year === today.getFullYear());
+            const hasNote = localStorage.getItem(dateKey) ? 'has-note' : '';
+            
+            grid.innerHTML += `<div class="day ${isToday ? 'today' : ''} ${hasNote}" onclick="openNote('${dateKey}', ${i})">${i}</div>`;
+        }
+    }
+
+    function openNote(key, dayNum) {
+        selectedDateKey = key;
+        document.getElementById('modalDateTitle').innerText = `Note for ${dayNum}`;
+        document.getElementById('noteInput').value = localStorage.getItem(key) || "";
+        document.getElementById('noteModal').style.display = "flex";
+    }
+
+    function saveNote() {
+        const noteValue = document.getElementById('noteInput').value;
+        if (noteValue.trim() === "") {
+            localStorage.removeItem(selectedDateKey);
+        } else {
+            localStorage.setItem(selectedDateKey, noteValue);
+        }
+        document.getElementById('noteModal').style.display = "none";
+        renderCalendar();
+    }
+
+    function changeMonth(step) {
+        currentDate.setMonth(currentDate.getMonth() + step);
+        renderCalendar();
+    }
+
+    renderCalendar();
+</script>
+
+</body>
+</html>
